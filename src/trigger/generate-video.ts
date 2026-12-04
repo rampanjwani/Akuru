@@ -47,7 +47,7 @@ export const generateVideoTask = task({
   maxDuration: 900,
   queue: {
     name: "video-render-queue",
-    concurrencyLimit: 2,
+    concurrencyLimit: 1,
   },
   run: async (payload: { videoId: string; sessionId: string }) => {
     const { videoId, sessionId } = payload;
