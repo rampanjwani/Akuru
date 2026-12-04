@@ -77,6 +77,51 @@ async function generateContentWithRetry(
       }
     }
   }
+
+  // Fallback to Groq for text-only prompts when Gemini is rate-limited/unavailable
+  const groqKey = getEnv().GROQ_API_KEY;
+  const contentsArr = Array.isArray(params.contents) ? params.contents : [];
+  const isTextOnly = contentsArr.every(
+    (c) =>
+      typeof c === "object" &&
+      c !== null &&
+      "text" in c &&
+      !("fileData" in c) &&
+      !("inlineData" in c),
+  );
+
+  if (groqKey && isTextOnly) {
+    const promptText = contentsArr
+      .map((c) => ("text" in (c as { text?: string }) ? (c as { text: string }).text : ""))
+      .join("\n\n");
+    const wantsJson = params.config?.responseMimeType === "application/json";
+
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${groqKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "llama-3.3-70b-versatile",
+        messages: [{ role: "user", content: promptText }],
+        temperature: params.config?.temperature ?? 0.2,
+        ...(wantsJson ? { response_format: { type: "json_object" } } : {}),
+      }),
+      signal: AbortSignal.timeout(45000),
+    });
+
+    if (res.ok) {
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const text = json.choices?.[0]?.message?.content ?? "";
+      if (text) {
+        return { text };
+      }
+    }
+  }
+
   throw lastErr;
 }
 

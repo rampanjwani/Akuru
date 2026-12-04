@@ -12,6 +12,7 @@ const envSchema = z.object({
 
   GEMINI_API_KEY: z.string().optional().default(""),
   GEMINI_MODEL: z.string().optional().default("gemini-3.5-flash"),
+  GROQ_API_KEY: z.string().optional().default(""),
 
   CARTESIA_API_KEY: z.string().optional().default(""),
   CARTESIA_VOICE_ID: z.string().optional().default(""),
@@ -47,6 +48,7 @@ export function getEnvDiagnostics() {
     triggerProjectRef: Boolean(env.TRIGGER_PROJECT_REF),
     triggerSecretKey: Boolean(env.TRIGGER_SECRET_KEY),
     geminiApiKey: Boolean(env.GEMINI_API_KEY),
+    groqApiKey: Boolean(env.GROQ_API_KEY),
     cartesiaApiKey: Boolean(env.CARTESIA_API_KEY),
     lordiconApiToken: Boolean(env.LORDICON_API_TOKEN),
     recraftApiKey: Boolean(env.RECRAFT_API_KEY),
