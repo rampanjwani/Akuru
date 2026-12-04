@@ -45,6 +45,10 @@ async function updateSessionCompletionStatus(sessionId: string) {
 export const generateVideoTask = task({
   id: "generate-video",
   maxDuration: 900,
+  queue: {
+    name: "video-render-queue",
+    concurrencyLimit: 2,
+  },
   run: async (payload: { videoId: string; sessionId: string }) => {
     const { videoId, sessionId } = payload;
     const supabase = getSupabaseAdminClient();

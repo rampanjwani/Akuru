@@ -41,12 +41,13 @@ async function generateContentWithRetry(
   const models = [
     preferredModel,
     "gemini-3.5-flash",
+    "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
   ].filter((m, i, arr) => arr.indexOf(m) === i);
   let lastErr: unknown = null;
 
   for (const model of models) {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 5; attempt++) {
       try {
         return await ai.models.generateContent({ ...params, model });
       } catch (err) {
@@ -55,13 +56,24 @@ async function generateContentWithRetry(
         if (msg.includes("404") || msg.includes("NOT_FOUND")) {
           break; // try next fallback model immediately
         }
+        const isRateLimit =
+          msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED");
         const isTransient =
+          isRateLimit ||
           msg.includes("503") ||
-          msg.includes("429") ||
           msg.includes("UNAVAILABLE") ||
           msg.includes("high demand");
         if (!isTransient) break;
-        await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+
+        let waitMs = (attempt + 1) * (isRateLimit ? 12000 : 3000);
+        const retryMatch = msg.match(/retry in\s+(\d+(?:\.\d+)?)s/i);
+        if (retryMatch) {
+          waitMs = Math.max(
+            waitMs,
+            Math.ceil(Number.parseFloat(retryMatch[1]) * 1000) + 2000,
+          );
+        }
+        await new Promise((r) => setTimeout(r, Math.min(waitMs, 45000)));
       }
     }
   }
